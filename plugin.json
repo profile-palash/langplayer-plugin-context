@@ -1,0 +1,19 @@
+{
+    "apiVersion": 1,
+    "author": "Palash",
+    "entry": {
+        "file": "main.py",
+        "type": "python"
+    },
+    "help": "Explain a clicked word in its subtitle context with an outside AI API you choose. The word and nearby subtitle lines are sent to that AI service.",
+    "homepage": "https://github.com/profile-palash/langplayer-plugin-context",
+    "hosts": [],
+    "id": "context-ai",
+    "name": "Context AI",
+    "permissions": [
+        "network"
+    ],
+    "type": "context",
+    "updateUrl": "https://raw.githubusercontent.com/profile-palash/langplayer-plugin-context/main/latest.json",
+    "version": "1.0.0"
+}
