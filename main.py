@@ -9,27 +9,25 @@ used while you watch:
     {"action": "explain", "word": "bank",
      "lines": ["", "", "He sat by the bank.", "", ""],
      "studyLang": "en", "nativeLang": "bn",
-     "prompt": "<the prompt LangPlayer already filled in>",
-     "api": {"id": "...", "name": "My API", "type": "openai",
-             "apiKey": "...", "baseUrl": "https://api.openai.com/v1",
-             "model": "gpt-4o-mini"}}
+     "settings": {"provider": "openai", "apiKey": "...", "model": "",
+                  "baseUrl": "", "prompt": "Explain '{word}'... {cues}"}}
 
 Reply: {"ok": true, "text": "..."} or, on failure,
 {"ok": false, "error": "<plain-language text>", "message": "<same text>"}.
 The "message" copy is what LangPlayer's plugin runner shows the user.
 
 The word and the nearby subtitle lines are sent over HTTPS to the outside
-AI API the user chose in LangPlayer (OpenAI-compatible, Gemini or
-Anthropic) -- that is how the explanation is made. The API key arrives in
-the request's "api" object (the entry LangPlayer keeps under
-Settings -> AI APIs, with the model chosen for Context AI already applied);
-when it is absent or has no key, environment variables are used instead
-(see README), which is handy when running this add-on by hand. The key is
-only ever put in the request header to that API: it is never logged,
-stored, or included in a reply.
+AI service chosen in this add-on's own settings (declared in plugin.json,
+shown by LangPlayer under Settings -> Add-ons -> Context AI, and passed
+as request "settings"): provider, API key, model, base URL and prompt all
+belong to this add-on, not to LangPlayer core. An older LangPlayer's
+"api"/"prompt" request fields are still accepted. When no key arrives,
+environment variables are used instead (see README), which is handy when
+running this add-on by hand. The key is only ever put in the request
+header to that service: it is never logged, stored, or included in a reply.
 
-Provider code lives here, not in LangPlayer, so a provider change is fixed
-by updating this add-on alone.
+Provider code and defaults live here, not in LangPlayer, so a provider or
+model change is fixed by updating this add-on alone.
 """
 
 import json
@@ -60,8 +58,8 @@ ENV_KEYS = {
     "anthropic": ("CONTEXT_AI_API_KEY", "ANTHROPIC_API_KEY"),
 }
 
-# LangPlayer's own default prompt (src/contextprompt.h), used only when
-# the request has no prompt of its own.
+# This add-on's default prompt (also the manifest setting default), used
+# only when the request has no prompt of its own.
 DEFAULT_PROMPT_TEMPLATE = (
     "In 2 short sentences, explain what '{word}' means in line 3 given the "
     "surrounding dialogue. If used as an idiom or phrase, give its "
@@ -106,10 +104,13 @@ def render_prompt(template, word, lines):
 def build_prompt(request):
     word = _text(request.get("word"))
     lines = request.get("lines") if isinstance(request.get("lines"), list) else []
-    prompt = request.get("prompt") if isinstance(request.get("prompt"), str) else ""
+    settings = request.get("settings") if isinstance(request.get("settings"), dict) else {}
+    prompt = settings.get("prompt") if isinstance(settings.get("prompt"), str) else ""
+    if not prompt.strip():
+        prompt = request.get("prompt") if isinstance(request.get("prompt"), str) else ""
     if prompt.strip():
-        # LangPlayer sends the prompt already filled in; only fill it
-        # here if placeholders were left for the add-on.
+        # The prompt setting is a template; an older LangPlayer sent it
+        # already filled in. Fill placeholders when present.
         if any(marker in prompt for marker in ("{word}", "{cues}", "{line")):
             return render_prompt(prompt, word, lines)
         return prompt.strip()
@@ -124,13 +125,16 @@ def build_prompt(request):
 
 
 def resolve_api(request):
-    """The AI API to ask: the request's "api" entry, else the environment.
+    """The AI service to ask: this add-on's "settings", else the
+    environment. An older LangPlayer's "api" entry is still accepted.
 
-    Returns a dict with type/name/apiKey/baseUrl/model. The entry shape is
-    LangPlayer's Settings -> AI APIs entry ({id, name, type, apiKey,
-    baseUrl, model}); a few obvious aliases are accepted too.
+    Returns a dict with type/name/apiKey/baseUrl/model.
     """
-    api = request.get("api") if isinstance(request.get("api"), dict) else {}
+    settings = request.get("settings") if isinstance(request.get("settings"), dict) else {}
+    api = dict(request.get("api")) if isinstance(request.get("api"), dict) else {}
+    for field in ("provider", "apiKey", "model", "baseUrl"):
+        if _text(settings.get(field)):
+            api[field] = settings[field]
     api_type = _text(api.get("type") or api.get("provider")).lower()
     key = _text(api.get("apiKey") or api.get("api_key") or api.get("key"))
     base_url = _text(api.get("baseUrl") or api.get("base_url") or api.get("url"))
@@ -146,16 +150,16 @@ def resolve_api(request):
                 api_type = candidate
                 break
     if not api_type:
-        raise ExplainError("Choose an AI API under Settings → Context AI.")
+        raise ExplainError("Choose an AI service in Settings → Add-ons → Context AI.")
     if api_type == "deepl":
         raise ExplainError(
             "DeepL translates text and cannot explain a word in context. "
-            "Choose another AI API under Settings → Context AI."
+            "Choose another AI service in Settings → Add-ons → Context AI."
         )
     if api_type not in DEFAULT_MODELS:
         raise ExplainError(
             "That AI API type cannot explain a word in context. "
-            "Choose another AI API under Settings → Context AI."
+            "Choose another AI service in Settings → Add-ons → Context AI."
         )
 
     if not key:
@@ -173,7 +177,7 @@ def resolve_api(request):
     # Gemini and Anthropic always need one (same rule as LangPlayer).
     if not key and api_type != "openai":
         raise ExplainError(
-            "Add an API key for %s under Settings → AI APIs." % (name or api_type)
+            "Add an API key in Settings → Add-ons → Context AI."
         )
     return {
         "type": api_type,
@@ -200,7 +204,7 @@ def post_json(url, body, headers):
         if exc.code in (401, 403):
             raise ExplainError(
                 "The AI API did not accept the API key. "
-                "Check it under Settings → AI APIs."
+                "Check it in Settings → Add-ons → Context AI."
             )
         if exc.code == 429:
             raise ExplainError(

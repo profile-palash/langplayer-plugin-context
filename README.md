@@ -9,10 +9,11 @@ including a local one), Gemini, or Anthropic — so a provider change is
 fixed by updating this add-on alone, without waiting for a LangPlayer
 update.
 
-Install it in LangPlayer under **Settings → Add-ons**, then pick which of
-your AI APIs it should ask under **Settings → Context AI** (the APIs
-themselves, with their keys and models, live under **Settings → AI
-APIs**). Removing or switching it off in Add-ons stops word explanations
+Install it in LangPlayer under **Settings → Add-ons**. Its own settings
+appear under its Add-ons row (and under **Settings → Word help**): AI
+service, API key, model, service address and prompt are declared by this
+add-on, shown and stored by LangPlayer on your computer, and passed only
+to this add-on. Removing or switching it off in Add-ons stops word explanations
 from being asked online. Offline dictionary packs keep working either way.
 
 **Privacy, in plain words:** this is an *online* add-on. When you click a
@@ -34,18 +35,17 @@ nothing stays running and no memory is used while you watch.
 {"action": "explain", "word": "bank",
  "lines": ["", "We walked down.", "He sat by the bank.", "The river was calm.", ""],
  "studyLang": "en", "nativeLang": "bn",
- "prompt": "<the prompt LangPlayer already filled in>",
- "api": {"id": "...", "name": "My API", "type": "openai",
-         "apiKey": "...", "baseUrl": "https://api.openai.com/v1",
-         "model": "gpt-4o-mini"}}
+ "settings": {"provider": "openai", "apiKey": "...", "model": "",
+              "baseUrl": "", "prompt": "Explain '{word}'... {cues}"}}
 ```
 
 `lines` is the five subtitle lines around the word; line 3 contains it.
-`api` is the AI API entry chosen in LangPlayer (`type` is `openai`,
-`gemini` or `anthropic`; `model` already has the Context AI model choice
-applied). If `prompt` is missing, the add-on builds LangPlayer's default
-prompt from `word` and `lines`; `{word}`, `{cues}` and `{line1}`–`{line5}`
-placeholders in a prompt are filled in the same way LangPlayer fills them.
+`settings` holds this add-on's own settings (`provider` is `openai`,
+`gemini` or `anthropic`; empty `model`/`baseUrl` use this add-on's
+defaults, so an add-on update can change them without a LangPlayer
+release). `{word}`, `{cues}` and `{line1}`–`{line5}` placeholders in the
+prompt setting are filled in by the add-on. An older LangPlayer's
+`api`/`prompt` request fields are still accepted.
 
 Reply: `{"ok": true, "text": "..."}`. On failure (no API chosen, no key,
 no internet, the service over its limit, …) it replies
@@ -58,7 +58,7 @@ Setup downloads nothing: `{"action": "setup"}` simply replies
 
 ### Running it by hand (environment variables)
 
-When the request has no `api` entry, or the entry has no key, the add-on
+When the request settings have no key, the add-on
 falls back to environment variables. LangPlayer strips key-like variables
 from the environment it hands plugins, so in the app the key always comes
 in the request; these are for trying the add-on from a terminal:
