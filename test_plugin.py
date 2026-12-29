@@ -189,14 +189,14 @@ class ResolveApiTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True):
             with self.assertRaises(plugin.ExplainError) as caught:
                 plugin.explain(request_with(None))
-        self.assertIn("Choose an AI API", str(caught.exception))
+        self.assertIn("Choose an AI service", str(caught.exception))
 
-    def test_missing_key_names_the_api(self):
+    def test_missing_key_points_to_addon_settings(self):
         api = {"name": "My Gemini", "type": "gemini", "apiKey": "", "model": ""}
         with mock.patch.dict(os.environ, {}, clear=True):
             with self.assertRaises(plugin.ExplainError) as caught:
                 plugin.explain(request_with(api))
-        self.assertIn("My Gemini", str(caught.exception))
+        self.assertIn("Settings → Add-ons → Context AI", str(caught.exception))
 
     def test_deepl_cannot_explain(self):
         api = {"name": "DeepL", "type": "deepl", "apiKey": FAKE_KEY, "model": ""}
@@ -232,6 +232,40 @@ class ResolveApiTest(unittest.TestCase):
         self.assertEqual(
             urlopen.call_args[0][0].get_header("Authorization"), "Bearer " + FAKE_KEY
         )
+
+
+class SettingsTest(unittest.TestCase):
+    def test_settings_drive_provider_key_model_and_prompt(self):
+        request = request_with(None)
+        del request["prompt"]
+        request["settings"] = {
+            "provider": "anthropic",
+            "apiKey": FAKE_KEY,
+            "model": "claude-x",
+            "baseUrl": "",
+            "prompt": "Explain {word} in {line3}",
+        }
+        payload = {"content": [{"type": "text", "text": "From settings."}]}
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(
+            plugin.urllib.request, "urlopen", return_value=fake_response(payload)
+        ) as urlopen:
+            self.assertEqual(plugin.explain(request), "From settings.")
+        sent = urlopen.call_args[0][0]
+        self.assertEqual(sent.full_url, "https://api.anthropic.com/v1/messages")
+        self.assertEqual(sent.get_header("X-api-key"), FAKE_KEY)
+        body = json.loads(sent.data.decode("utf-8"))
+        self.assertEqual(body["model"], "claude-x")
+        self.assertEqual(body["messages"][0]["content"], "Explain bank in He sat by the bank.")
+
+    def test_manifest_declares_settings_schema(self):
+        import pathlib
+
+        manifest = json.loads(pathlib.Path("plugin.json").read_text())
+        fields = {f["key"]: f for f in manifest["settings"]}
+        self.assertEqual(set(fields), {"provider", "apiKey", "model", "baseUrl", "prompt"})
+        self.assertEqual(fields["apiKey"]["type"], "password")
+        self.assertEqual(fields["provider"]["type"], "choice")
+        self.assertIn("{cues}", fields["prompt"]["default"])
 
 
 class PromptTest(unittest.TestCase):

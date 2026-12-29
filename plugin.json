@@ -5,7 +5,7 @@
         "file": "main.py",
         "type": "python"
     },
-    "help": "Explain a clicked word in its subtitle context with an outside AI API you choose. The word and nearby subtitle lines are sent to that AI service.",
+    "help": "Explain a clicked word in its subtitle context with an outside AI service you choose in this add-on's settings. The word and nearby subtitle lines are sent to that service.",
     "homepage": "https://github.com/profile-palash/langplayer-plugin-context",
     "hosts": [],
     "id": "context-ai",
@@ -15,5 +15,58 @@
     ],
     "type": "context",
     "updateUrl": "https://raw.githubusercontent.com/profile-palash/langplayer-plugin-context/main/latest.json",
-    "version": "1.0.0"
+    "version": "1.1.0",
+    "settings": [
+        {
+            "key": "provider",
+            "label": "AI service",
+            "type": "choice",
+            "default": "gemini",
+            "help": "Which outside AI service explains the word.",
+            "options": [
+                {
+                    "value": "openai",
+                    "label": "OpenAI-compatible"
+                },
+                {
+                    "value": "gemini",
+                    "label": "Google Gemini"
+                },
+                {
+                    "value": "anthropic",
+                    "label": "Anthropic"
+                }
+            ]
+        },
+        {
+            "key": "apiKey",
+            "label": "API key",
+            "type": "password",
+            "default": "",
+            "help": "Your key for the service above. Stored on this computer only and sent only to that service. A local OpenAI-compatible service may need no key."
+        },
+        {
+            "key": "model",
+            "label": "Model",
+            "type": "text",
+            "default": "",
+            "placeholder": "Leave empty for the usual model",
+            "help": "Empty uses this add-on's usual model for the service."
+        },
+        {
+            "key": "baseUrl",
+            "label": "Service address (OpenAI-compatible only)",
+            "type": "text",
+            "default": "",
+            "placeholder": "https://api.openai.com/v1",
+            "help": "Only for OpenAI-compatible services. Empty uses the usual address."
+        },
+        {
+            "key": "prompt",
+            "label": "Prompt",
+            "type": "textarea",
+            "default": "In 2 short sentences, explain what '{word}' means in line 3 given the surrounding dialogue. If used as an idiom or phrase, give its definition too.\n\n{cues}",
+            "help": "Placeholders: {word}, {cues}, {line1} through {line5}. Line 3 is the subtitle you clicked."
+        }
+    ]
 }
