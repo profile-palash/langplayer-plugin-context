@@ -117,5 +117,5 @@
   "setup": true,
   "type": "context",
   "updateUrl": "https://raw.githubusercontent.com/profile-palash/langplayer-plugin-context/main/latest.json",
-  "version": "1.1.1"
+  "version": "1.1.2"
 }
