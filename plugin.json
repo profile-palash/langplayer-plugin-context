@@ -17,7 +17,7 @@
     "file": "main.py",
     "type": "python"
   },
-  "help": "Explain a clicked word in its subtitle context with an outside AI service you choose in this add-on's settings. The word and nearby subtitle lines are sent to that service.",
+  "help": "Explains a clicked word using the subtitle lines around it, with an outside AI service you choose. The word and nearby lines are sent to that service.",
   "homepage": "https://github.com/profile-palash/langplayer-plugin-context",
   "hosts": [],
   "id": "context-ai",
@@ -25,7 +25,7 @@
     "*"
   ],
   "manifestVersion": 2,
-  "name": "Context AI",
+  "name": "Word help (Context AI)",
   "permissions": [
     "network"
   ],
@@ -54,9 +54,9 @@
     },
     {
       "default": "",
-      "help": "Your key for the service above. Stored on this computer only and sent only to that service. A local OpenAI-compatible service may need no key.",
+      "help": "Get it from the AI service you chose above: OpenAI at platform.openai.com/api-keys, Google Gemini at aistudio.google.com/apikey, or Anthropic at console.anthropic.com. Stored on this computer only and sent only to that service. A local service may need no key.",
       "key": "apiKey",
-      "label": "API key",
+      "label": "Your secret key from the AI service",
       "secret": true,
       "type": "password",
       "validation": {
@@ -67,7 +67,7 @@
       "default": "",
       "help": "Empty uses this add-on's usual model for the service.",
       "key": "model",
-      "label": "Model",
+      "label": "AI model",
       "placeholder": "Leave empty for the usual model",
       "type": "text"
     },
@@ -95,9 +95,9 @@
     },
     {
       "default": "In 2 short sentences, explain what '{word}' means in line 3 given the surrounding dialogue. If used as an idiom or phrase, give its definition too.\n\n{cues}",
-      "help": "Placeholders: {word}, {cues}, {line1} through {line5}. Line 3 is the subtitle you clicked.",
+      "help": "Tell the AI how to explain the word. {word} is the word, {cues} are the nearby subtitle lines, and {line1} to {line5} are those lines one by one. Line 3 is the subtitle you clicked.",
       "key": "prompt",
-      "label": "Prompt",
+      "label": "How should it explain words?",
       "type": "textarea",
       "validation": {
         "placeholders": [

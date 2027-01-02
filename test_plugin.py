@@ -127,7 +127,7 @@ class ProviderTest(unittest.TestCase):
             with self.assertRaises(plugin.ExplainError) as caught:
                 plugin.explain(request_with(api))
         self.assertNotIn(FAKE_KEY, str(caught.exception))
-        self.assertIn("did not accept the API key", str(caught.exception))
+        self.assertIn("did not accept your secret key", str(caught.exception))
 
     def test_network_down_is_plain_error(self):
         api = {"type": "gemini", "apiKey": FAKE_KEY, "model": ""}
@@ -196,7 +196,7 @@ class ResolveApiTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {}, clear=True):
             with self.assertRaises(plugin.ExplainError) as caught:
                 plugin.explain(request_with(api))
-        self.assertIn("Settings → Add-ons → Context AI", str(caught.exception))
+        self.assertIn("Settings, under Words", str(caught.exception))
 
     def test_deepl_cannot_explain(self):
         api = {"name": "DeepL", "type": "deepl", "apiKey": FAKE_KEY, "model": ""}

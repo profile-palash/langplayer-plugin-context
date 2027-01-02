@@ -150,16 +150,16 @@ def resolve_api(request):
                 api_type = candidate
                 break
     if not api_type:
-        raise ExplainError("Choose an AI service in Settings → Add-ons → Context AI.")
+        raise ExplainError("Choose an AI service in Settings, under Words.")
     if api_type == "deepl":
         raise ExplainError(
             "DeepL translates text and cannot explain a word in context. "
-            "Choose another AI service in Settings → Add-ons → Context AI."
+            "Choose another AI service in Settings, under Words."
         )
     if api_type not in DEFAULT_MODELS:
         raise ExplainError(
-            "That AI API type cannot explain a word in context. "
-            "Choose another AI service in Settings → Add-ons → Context AI."
+            "That AI service cannot explain a word in context. "
+            "Choose another AI service in Settings, under Words."
         )
 
     if not key:
@@ -177,7 +177,7 @@ def resolve_api(request):
     # Gemini and Anthropic always need one (same rule as LangPlayer).
     if not key and api_type != "openai":
         raise ExplainError(
-            "Add an API key in Settings → Add-ons → Context AI."
+            "Add your secret key from the AI service in Settings, under Words."
         )
     return {
         "type": api_type,
@@ -203,15 +203,15 @@ def post_json(url, body, headers):
         # through, so nothing it echoes (a key, jargon) reaches the user.
         if exc.code in (401, 403):
             raise ExplainError(
-                "The AI API did not accept the API key. "
-                "Check it in Settings → Add-ons → Context AI."
+                "The AI service did not accept your secret key. "
+                "Check it in Settings, under Words."
             )
         if exc.code == 429:
             raise ExplainError(
-                "The AI API is over its limit right now. Wait a bit and try again."
+                "The AI service is over its limit right now. Wait a bit and try again."
             )
         raise ExplainError(
-            "The AI API could not explain that right now (error %d). "
+            "The AI service could not explain that right now (error %d). "
             "Try again in a moment." % exc.code
         )
     except Exception:
@@ -221,7 +221,7 @@ def post_json(url, body, headers):
     try:
         return json.loads(raw.decode("utf-8"))
     except Exception:
-        raise ExplainError("The AI API sent back something unreadable. Try again.")
+        raise ExplainError("The AI service sent back something unreadable. Try again.")
 
 
 def explain_openai(api, prompt):
